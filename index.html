@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Acha Gallery</title>
+  <title>Putra & Acha Gallery</title>
   <style>
     :root {
       --bg: #06080c;
@@ -366,8 +366,8 @@
   <!-- Gerbang Sandi -->
   <div id="passwordGate" class="gate" role="dialog" aria-modal="true" aria-label="Masukkan sandi galeri">
     <form id="passwordForm" class="gate-card" onsubmit="return window.checkGalleryPass(event)">
-      <h2>Acha Gallery</h2>
-      <p>Masukkan sandi terlebih dahulu untuk membuka galeri Acha.</p>
+      <h2>Putra & Acha Gallery</h2>
+      <p>Masukkan sandi terlebih dahulu untuk membuka galeri berdua Putra & Acha.</p>
       <input id="passwordInput" class="gate-input" type="password" placeholder="Masukkan sandi" autocomplete="off" />
       <button id="passwordSubmit" class="gate-btn" type="submit" onclick="return window.checkGalleryPass(event)">Masuk Galeri</button>
       <div id="passwordErr" class="gate-err"></div>
@@ -376,14 +376,14 @@
 
   <div class="wrap">
     <div class="topbar">
-      <div class="brand"><span class="dot"></span> Acha Gallery</div>
+      <div class="brand"><span class="dot"></span> Putra & Acha Gallery</div>
       <span id="countBadge" class="pill">Memuat...</span>
     </div>
 
     <section class="hero">
-      <div class="eyebrow">ACHA VISUAL SPACE</div>
-      <h1>Acha moments,<br/><em>modernly kept.</em></h1>
-      <p class="desc">Koleksi foto dan video Acha yang tersimpan rapi dalam satu ruang visual.</p>
+      <div class="eyebrow">PUTRA & ACHA VISUAL SPACE</div>
+      <h1>Putra & Acha moments,<br/><em>modernly kept.</em></h1>
+      <p class="desc">Koleksi foto dan video berdua Putra & Acha yang tersimpan rapi dalam satu ruang visual.</p>
     </section>
 
     <div class="filter-rows">
@@ -395,7 +395,7 @@
       </div>
     </div>
 
-    <div id="galleryContainer" class="empty-box">Memuat galeri Acha...</div>
+    <div id="galleryContainer" class="empty-box">Memuat galeri Putra & Acha...</div>
   </div>
 
   <!-- Modal Pembesaran Media -->
@@ -471,8 +471,8 @@
     const SUPABASE_URL = "https://xuptiqwbrsrypacyzkhp.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1cHRpcXdicnNyeXBhY3l6a2hwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNDgyNDAsImV4cCI6MjExMjYyNDI0MH0.hVPxKBm8ha32unjthfBpFCqz7ETFxB4QslZby91Zxy8";
     const BUCKET = "gallery";
-    const BASE_PREFIX = "acha";
-    const STORAGE_KEY = "acha_gallery_categories_v1";
+    const BASE_PREFIX = "putra-acha";
+    const STORAGE_KEY = "putra_acha_gallery_categories_v1";
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -625,7 +625,7 @@
 
       if (filtered.length === 0) {
         galleryContainer.className = "empty-box";
-        galleryContainer.textContent = "Belum ada foto atau video Acha untuk filter ini.";
+        galleryContainer.textContent = "Belum ada foto atau video Putra & Acha untuk filter ini.";
         return;
       }
 
@@ -738,7 +738,7 @@
         if (error) {
           countBadge.textContent = "Offline";
           galleryContainer.className = "empty-box";
-          galleryContainer.textContent = `Galeri Acha belum terhubung ke Supabase (${error.message}).`;
+          galleryContainer.textContent = `Galeri Putra & Acha belum terhubung ke Supabase (${error.message}).`;
           return;
         }
 
