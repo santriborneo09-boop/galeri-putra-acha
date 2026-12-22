@@ -1,0 +1,677 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Area Upload Galeri Acha</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['"Playfair Display"', 'serif'],
+          },
+          colors: {
+            roseSoft: '#e8a0bf',
+            roseDeep: '#b5567c',
+            blush: '#fdf2f6',
+            cream: '#fffaf5',
+            goldSoft: '#d4af37',
+            ink: '#3a222c',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #fffaf5 0%, #fdf2f6 50%, #f8e1ea 100%);
+      color: #3a222c;
+      min-height: 100vh;
+    }
+
+    /* Animasi shake halus saat sandi salah */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .shake {
+      animation: shake 0.42s ease-in-out;
+    }
+
+    /* Animasi muncul halus */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in-up {
+      animation: fadeInUp 0.45s ease-out forwards;
+    }
+
+    /* Highlight area drag-and-drop */
+    .drop-active {
+      border-color: #b5567c !important;
+      background-color: #fdf2f6 !important;
+      transform: scale(1.01);
+    }
+
+    /* Glass card lembut */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      box-shadow: 0 18px 45px rgba(181, 86, 124, 0.12);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-roseSoft selection:text-white">
+
+  <!-- ======================================================
+       1. LAYAR KUNCI SANDI (PASSWORD GATE)
+       Sandi tepat (case-sensitive): PutraAcha
+       ====================================================== -->
+  <div id="password-gate" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-[#fffaf5] via-[#fdf2f6] to-[#f4d4e0]">
+    <div id="gate-card" class="glass-card w-full max-w-md rounded-3xl p-7 sm:p-9 text-center fade-in-up">
+      <!-- Ikon Gembok -->
+      <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-roseDeep to-roseSoft text-white flex items-center justify-center shadow-lg shadow-roseSoft/40">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+
+      <p class="text-[11px] uppercase tracking-[0.22em] text-goldSoft font-semibold mb-1">Akses Terbatas</p>
+      <h1 class="font-serif text-2xl sm:text-3xl font-bold text-roseDeep mb-2">Area Upload Galeri Acha</h1>
+      <p class="text-xs sm:text-sm text-ink/70 mb-6 leading-relaxed">
+        Masukkan kata sandi untuk menambahkan foto atau video baru ke galeri.
+      </p>
+
+      <form id="login-form" class="space-y-4 text-left" autocomplete="off">
+        <div>
+          <label for="password-input" class="block text-xs font-medium text-ink/80 mb-1.5">Kata Sandi</label>
+          <div class="relative">
+            <input
+              id="password-input"
+              type="password"
+              placeholder="Masukkan kata sandi..."
+              required
+              class="w-full rounded-xl border border-roseSoft/50 bg-white px-4 py-3 pr-11 text-sm text-ink outline-none transition focus:border-roseDeep focus:ring-2 focus:ring-roseSoft/30"
+            />
+            <!-- Tombol Lihat / Sembunyikan Sandi -->
+            <button
+              id="toggle-password-btn"
+              type="button"
+              aria-label="Lihat atau sembunyikan kata sandi"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-ink/50 hover:text-roseDeep p-1 transition"
+            >
+              <!-- Ikon Mata Terbuka -->
+              <svg id="eye-open" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <!-- Ikon Mata Tertutup -->
+              <svg id="eye-closed" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+              </svg>
+            </button>
+          </div>
+          <!-- Pesan error halus -->
+          <p id="password-error" class="hidden mt-2 text-xs text-red-600 font-medium">
+            Kata sandi salah. Silakan coba lagi.
+          </p>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3 rounded-xl bg-gradient-to-r from-roseDeep to-roseSoft text-white font-semibold text-sm shadow-lg shadow-roseSoft/40 hover:opacity-95 active:scale-[0.98] transition"
+        >
+          Masuk
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-roseSoft/25">
+        <a href="index.html" class="inline-flex items-center gap-1.5 text-xs font-medium text-ink/65 hover:text-roseDeep transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          Kembali ke Galeri Utama
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       2. HALAMAN UPLOAD UTAMA (TERSEMBUNYI SEBELUM LOGIN)
+       ====================================================== -->
+  <div id="upload-app" class="hidden min-h-screen flex flex-col">
+    <!-- Top Header / Navbar -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-roseSoft/25">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="index.html" class="shrink-0 w-9 h-9 rounded-xl bg-blush hover:bg-roseSoft/25 text-roseDeep flex items-center justify-center transition" title="Kembali ke Galeri">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </a>
+          <div class="truncate">
+            <h1 class="font-serif text-lg sm:text-xl font-bold text-roseDeep truncate">Upload Galeri Acha</h1>
+            <p class="text-[11px] text-ink/60 hidden sm:block">Unggah foto & video kenangan dengan aman</p>
+          </div>
+        </div>
+
+        <button
+          id="logout-btn"
+          type="button"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-roseSoft/50 bg-white hover:bg-blush text-roseDeep text-xs font-semibold transition active:scale-95"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          <span>Kunci / Keluar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-6">
+      <!-- Notifikasi Status Konfigurasi Supabase (muncul otomatis jika masih placeholder) -->
+      <div id="config-warning" class="hidden rounded-2xl border border-amber-300 bg-amber-50/90 p-4 text-xs sm:text-sm text-amber-900">
+        <p class="font-semibold mb-1">⚙️ Konfigurasi Supabase Belum Diisi</p>
+        <p class="leading-relaxed">
+          Buka file <code class="bg-amber-100 px-1.5 py-0.5 rounded font-mono text-[11px]">upload.html</code> lalu isi
+          <code class="bg-amber-100 px-1.5 py-0.5 rounded font-mono text-[11px]">SUPABASE_URL</code> dan
+          <code class="bg-amber-100 px-1.5 py-0.5 rounded font-mono text-[11px]">SUPABASE_ANON_KEY</code>
+          di bagian atas script agar file bisa langsung tersimpan ke cloud.
+        </p>
+      </div>
+
+      <!-- Kartu Form Upload -->
+      <section class="glass-card rounded-3xl p-5 sm:p-8 fade-in-up space-y-6">
+        <!-- Pilihan Kategori & Caption -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="category-select" class="block text-xs font-semibold text-ink/80 mb-1.5">Kategori / Folder</label>
+            <select
+              id="category-select"
+              class="w-full rounded-xl border border-roseSoft/50 bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:border-roseDeep focus:ring-2 focus:ring-roseSoft/30 transition"
+            >
+              <option value="Foto">Foto</option>
+              <option value="Video">Video</option>
+              <option value="Kenangan">Kenangan</option>
+              <option value="__custom__">+ Ketik kategori sendiri...</option>
+            </select>
+            <input
+              id="custom-category-input"
+              type="text"
+              placeholder="Contoh: Liburan, Ulang Tahun..."
+              class="hidden mt-2 w-full rounded-xl border border-roseSoft/50 bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:border-roseDeep focus:ring-2 focus:ring-roseSoft/30 transition"
+            />
+          </div>
+
+          <div>
+            <label for="caption-input" class="block text-xs font-semibold text-ink/80 mb-1.5">Judul / Caption <span class="font-normal text-ink/50">(opsional)</span></label>
+            <input
+              id="caption-input"
+              type="text"
+              placeholder="Tulis keterangan singkat..."
+              class="w-full rounded-xl border border-roseSoft/50 bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:border-roseDeep focus:ring-2 focus:ring-roseSoft/30 transition"
+            />
+          </div>
+        </div>
+
+        <!-- Area Drag & Drop -->
+        <div
+          id="drop-zone"
+          class="relative rounded-2xl border-2 border-dashed border-roseSoft/70 bg-blush/50 p-7 sm:p-10 text-center transition cursor-pointer hover:border-roseDeep hover:bg-blush"
+        >
+          <input
+            id="file-input"
+            type="file"
+            accept="image/*,video/*"
+            multiple
+            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          />
+          <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-white shadow-sm border border-roseSoft/30 flex items-center justify-center text-roseDeep">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <p class="text-sm sm:text-base font-semibold text-roseDeep mb-1">
+            Ketuk untuk pilih file atau seret ke sini
+          </p>
+          <p class="text-xs text-ink/60">
+            Mendukung banyak foto & video sekaligus (JPG, PNG, WEBP, MP4, MOV)
+          </p>
+        </div>
+
+        <!-- Preview Thumbnail -->
+        <div id="preview-section" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold text-ink/80">
+              File terpilih (<span id="file-count">0</span>)
+            </p>
+            <button id="clear-files-btn" type="button" class="text-xs text-roseDeep hover:underline font-medium">
+              Hapus semua
+            </button>
+          </div>
+          <div id="preview-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            <!-- Thumbnail akan diisi otomatis -->
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div id="progress-wrapper" class="hidden space-y-2">
+          <div class="flex items-center justify-between text-xs font-medium">
+            <span id="progress-label" class="text-roseDeep">Mengunggah file...</span>
+            <span id="progress-percent" class="text-ink/70">0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-blush overflow-hidden border border-roseSoft/30">
+            <div id="progress-bar" class="h-full w-0 bg-gradient-to-r from-roseDeep to-roseSoft transition-all duration-300 rounded-full"></div>
+          </div>
+        </div>
+
+        <!-- Pesan Status Berhasil / Gagal -->
+        <div id="status-box" class="hidden rounded-2xl p-4 text-xs sm:text-sm font-medium"></div>
+
+        <!-- Tombol Aksi -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+          <button
+            id="upload-btn"
+            type="button"
+            disabled
+            class="flex-1 py-3.5 px-6 rounded-xl bg-gradient-to-r from-roseDeep to-roseSoft text-white font-semibold text-sm shadow-lg shadow-roseSoft/40 hover:opacity-95 active:scale-[0.98] transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Upload Sekarang
+          </button>
+          <a
+            href="index.html"
+            class="py-3.5 px-6 rounded-xl border border-roseSoft/50 bg-white hover:bg-blush text-roseDeep text-center font-semibold text-sm transition"
+          >
+            Lihat Galeri
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="text-center py-6 px-4 text-xs text-ink/55">
+      Galeri Online Acha &bull; Dilindungi Kata Sandi
+    </footer>
+  </div>
+
+  <!-- ======================================================
+       3. KONFIGURASI SUPABASE & LOGIKA JAVASCRIPT
+       ====================================================== -->
+  <script>
+    /* ====================================================
+       KONFIGURASI SUPABASE (Sesuaikan dengan proyekmu)
+       ==================================================== */
+    const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const BUCKET_NAME = 'gallery';      // Nama bucket di Supabase Storage
+    const TABLE_NAME = 'gallery_acha';  // Nama tabel database (sesuaikan jika berbeda)
+
+    // Kata sandi tepat (case-sensitive)
+    const REQUIRED_PASSWORD = 'PutraAcha';
+
+    // Inisialisasi client Supabase hanya jika konfigurasi sudah diisi
+    const isSupabaseConfigured =
+      SUPABASE_URL.startsWith('http') &&
+      !SUPABASE_URL.includes('YOUR_PROJECT_ID') &&
+      !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
+
+    let supabaseClient = null;
+    if (isSupabaseConfigured && window.supabase) {
+      try {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      } catch (err) {
+        console.error('Gagal inisialisasi Supabase:', err);
+      }
+    }
+
+    /* ----------------------------------------------------
+       ELEMENT REFERENCES
+       ---------------------------------------------------- */
+    const passwordGate = document.getElementById('password-gate');
+    const gateCard = document.getElementById('gate-card');
+    const loginForm = document.getElementById('login-form');
+    const passwordInput = document.getElementById('password-input');
+    const passwordError = document.getElementById('password-error');
+    const togglePasswordBtn = document.getElementById('toggle-password-btn');
+    const eyeOpen = document.getElementById('eye-open');
+    const eyeClosed = document.getElementById('eye-closed');
+
+    const uploadApp = document.getElementById('upload-app');
+    const logoutBtn = document.getElementById('logout-btn');
+    const configWarning = document.getElementById('config-warning');
+
+    const categorySelect = document.getElementById('category-select');
+    const customCategoryInput = document.getElementById('custom-category-input');
+    const captionInput = document.getElementById('caption-input');
+
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const previewSection = document.getElementById('preview-section');
+    const previewGrid = document.getElementById('preview-grid');
+    const fileCount = document.getElementById('file-count');
+    const clearFilesBtn = document.getElementById('clear-files-btn');
+
+    const progressWrapper = document.getElementById('progress-wrapper');
+    const progressLabel = document.getElementById('progress-label');
+    const progressPercent = document.getElementById('progress-percent');
+    const progressBar = document.getElementById('progress-bar');
+    const statusBox = document.getElementById('status-box');
+    const uploadBtn = document.getElementById('upload-btn');
+
+    // State daftar file yang siap di-upload (tidak menyimpan sandi permanen di localStorage)
+    let selectedFiles = [];
+    let isUnlocked = false;
+
+    /* ----------------------------------------------------
+       1. PASSWORD GATE LOGIC
+       ---------------------------------------------------- */
+    togglePasswordBtn.addEventListener('click', () => {
+      const isHidden = passwordInput.type === 'password';
+      passwordInput.type = isHidden ? 'text' : 'password';
+      eyeOpen.classList.toggle('hidden', isHidden);
+      eyeClosed.classList.toggle('hidden', !isHidden);
+    });
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entered = passwordInput.value;
+
+      if (entered === REQUIRED_PASSWORD) {
+        isUnlocked = true;
+        passwordError.classList.add('hidden');
+        passwordInput.value = '';
+        passwordGate.classList.add('hidden');
+        uploadApp.classList.remove('hidden');
+
+        if (!isSupabaseConfigured) {
+          configWarning.classList.remove('hidden');
+        }
+      } else {
+        passwordError.classList.remove('hidden');
+        gateCard.classList.remove('shake');
+        void gateCard.offsetWidth; // trigger reflow agar animasi bisa diulang
+        gateCard.classList.add('shake');
+        passwordInput.focus();
+        passwordInput.select();
+      }
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      isUnlocked = false;
+      uploadApp.classList.add('hidden');
+      passwordGate.classList.remove('hidden');
+      passwordInput.type = 'password';
+      eyeOpen.classList.remove('hidden');
+      eyeClosed.classList.add('hidden');
+      passwordInput.value = '';
+      passwordError.classList.add('hidden');
+      hideStatus();
+      passwordInput.focus();
+    });
+
+    /* ----------------------------------------------------
+       2. KATEGORI KUSTOM
+       ---------------------------------------------------- */
+    categorySelect.addEventListener('change', () => {
+      if (categorySelect.value === '__custom__') {
+        customCategoryInput.classList.remove('hidden');
+        customCategoryInput.focus();
+      } else {
+        customCategoryInput.classList.add('hidden');
+      }
+    });
+
+    function getActiveCategory() {
+      if (categorySelect.value === '__custom__') {
+        return customCategoryInput.value.trim() || 'Lainnya';
+      }
+      return categorySelect.value;
+    }
+
+    /* ----------------------------------------------------
+       3. DRAG & DROP + PILIH FILE + PREVIEW THUMBNAIL
+       ---------------------------------------------------- */
+    ['dragenter', 'dragover'].forEach((evt) => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.add('drop-active');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach((evt) => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove('drop-active');
+      });
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      const files = Array.from(e.dataTransfer.files || []);
+      addFiles(files);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      addFiles(files);
+      fileInput.value = '';
+    });
+
+    clearFilesBtn.addEventListener('click', () => {
+      selectedFiles = [];
+      renderPreviews();
+      hideStatus();
+    });
+
+    function addFiles(files) {
+      const valid = files.filter(
+        (f) => f.type.startsWith('image/') || f.type.startsWith('video/')
+      );
+      if (valid.length === 0) {
+        showStatus('error', 'Hanya file foto (gambar) dan video yang didukung.');
+        return;
+      }
+      selectedFiles = selectedFiles.concat(valid);
+      hideStatus();
+      renderPreviews();
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function renderPreviews() {
+      previewGrid.innerHTML = '';
+      fileCount.textContent = selectedFiles.length;
+
+      if (selectedFiles.length === 0) {
+        previewSection.classList.add('hidden');
+        uploadBtn.disabled = true;
+        return;
+      }
+
+      previewSection.classList.remove('hidden');
+      uploadBtn.disabled = false;
+
+      selectedFiles.forEach((file, index) => {
+        const objectUrl = URL.createObjectURL(file);
+        const isVideo = file.type.startsWith('video/');
+
+        const card = document.createElement('div');
+        card.className = 'relative group rounded-2xl overflow-hidden bg-blush border border-roseSoft/30 shadow-sm';
+
+        const mediaHtml = isVideo
+          ? `<video src="${objectUrl}" class="w-full aspect-square object-cover" muted playsinline></video>
+             <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-ink/70 text-white text-[10px] font-medium">Video</span>`
+          : `<img src="${objectUrl}" alt="${file.name}" class="w-full aspect-square object-cover" />`;
+
+        card.innerHTML = `
+          ${mediaHtml}
+          <button
+            type="button"
+            data-index="${index}"
+            aria-label="Hapus file"
+            class="remove-file-btn absolute top-2 right-2 w-6 h-6 rounded-full bg-ink/70 hover:bg-red-600 text-white text-xs flex items-center justify-center transition"
+          >
+            ✕
+          </button>
+          <div class="p-2 bg-white">
+            <p class="text-[11px] font-medium text-ink truncate" title="${file.name}">${file.name}</p>
+            <p class="text-[10px] text-ink/50">${formatFileSize(file.size)}</p>
+          </div>
+        `;
+
+        card.querySelector('.remove-file-btn').addEventListener('click', () => {
+          selectedFiles.splice(index, 1);
+          renderPreviews();
+        });
+
+        previewGrid.appendChild(card);
+      });
+    }
+
+    /* ----------------------------------------------------
+       4. STATUS & PROGRESS HELPERS
+       ---------------------------------------------------- */
+    function showStatus(type, message) {
+      statusBox.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-red-50', 'text-red-700', 'border-red-200', 'border');
+      if (type === 'success') {
+        statusBox.classList.add('border', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+      } else {
+        statusBox.classList.add('border', 'bg-red-50', 'text-red-700', 'border-red-200');
+      }
+      statusBox.textContent = message;
+    }
+
+    function hideStatus() {
+      statusBox.classList.add('hidden');
+    }
+
+    function updateProgress(percent, label) {
+      progressWrapper.classList.remove('hidden');
+      progressBar.style.width = `${percent}%`;
+      progressPercent.textContent = `${percent}%`;
+      if (label) progressLabel.textContent = label;
+    }
+
+    /* ----------------------------------------------------
+       5. PROSES UPLOAD KE SUPABASE
+       ---------------------------------------------------- */
+    function sanitizeFileName(name) {
+      return name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    }
+
+    uploadBtn.addEventListener('click', async () => {
+      if (!isUnlocked) return;
+      if (selectedFiles.length === 0) return;
+
+      if (!supabaseClient) {
+        showStatus('error', 'Konfigurasi Supabase belum diisi. Silakan isi SUPABASE_URL dan SUPABASE_ANON_KEY di bagian atas file upload.html.');
+        return;
+      }
+
+      const category = getActiveCategory();
+      const folderSlug = sanitizeFileName(category.toLowerCase());
+      const caption = captionInput.value.trim();
+
+      uploadBtn.disabled = true;
+      clearFilesBtn.disabled = true;
+      hideStatus();
+
+      let successCount = 0;
+      let failedCount = 0;
+
+      for (let i = 0; i < selectedFiles.length; i++) {
+        const file = selectedFiles[i];
+        const safeName = sanitizeFileName(file.name);
+        const filePath = `${folderSlug}/${Date.now()}_${safeName}`;
+        const mediaType = file.type.startsWith('video/') ? 'video' : 'image';
+
+        const pctStart = Math.round((i / selectedFiles.length) * 100);
+        updateProgress(pctStart, `Mengunggah ${i + 1} dari ${selectedFiles.length}: ${file.name}`);
+
+        try {
+          // 1. Upload file ke Supabase Storage
+          const { error: uploadError } = await supabaseClient.storage
+            .from(BUCKET_NAME)
+            .upload(filePath, file, { cacheControl: '3600', upsert: false });
+
+          if (uploadError) throw uploadError;
+
+          // 2. Ambil URL publik file
+          const { data: urlData } = supabaseClient.storage
+            .from(BUCKET_NAME)
+            .getPublicUrl(filePath);
+
+          const publicUrl = urlData?.publicUrl || '';
+
+          // 3. Simpan metadata ke tabel database
+          const { error: dbError } = await supabaseClient
+            .from(TABLE_NAME)
+            .insert([
+              {
+                title: caption || file.name,
+                category: category,
+                media_type: mediaType,
+                file_path: filePath,
+                file_url: publicUrl
+              }
+            ]);
+
+          if (dbError) {
+            console.warn('File berhasil di-upload ke Storage, tetapi metadata gagal disimpan ke tabel:', dbError);
+          }
+
+          successCount++;
+        } catch (err) {
+          console.error('Gagal upload file:', file.name, err);
+          failedCount++;
+        }
+
+        const pctDone = Math.round(((i + 1) / selectedFiles.length) * 100);
+        updateProgress(pctDone, `Selesai memproses ${i + 1} dari ${selectedFiles.length} file`);
+      }
+
+      clearFilesBtn.disabled = false;
+
+      if (failedCount === 0) {
+        showStatus('success', `Berhasil mengunggah ${successCount} file ke kategori "${category}"!`);
+        selectedFiles = [];
+        captionInput.value = '';
+        renderPreviews();
+      } else if (successCount > 0) {
+        showStatus('error', `${successCount} file berhasil diunggah, ${failedCount} file gagal. Cek koneksi atau izin bucket Supabase.`);
+        uploadBtn.disabled = false;
+      } else {
+        showStatus('error', 'Semua file gagal diunggah. Pastikan bucket Supabase publik dan policy upload sudah diaktifkan.');
+        uploadBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
